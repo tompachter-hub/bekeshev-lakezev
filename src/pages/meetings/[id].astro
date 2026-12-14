@@ -27,7 +27,7 @@ const year = (await getYears()).find((y) => y.id === d.year);
   {d.nextTask && (
     <section class="highlight" aria-labelledby="task-h">
       <h2 id="task-h">המשימה למפגש הבא</h2>
-      <p>{d.nextTask}</p>
+      <p class="wa-text">{d.nextTask.trim()}</p>
     </section>
   )}
 

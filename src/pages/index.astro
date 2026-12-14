@@ -38,7 +38,8 @@ const tiles = [
   {latest?.data.nextTask && (
     <section class="highlight" aria-labelledby="task-h">
       <h2 id="task-h" class="section-head"><ListChecks size={20} aria-hidden="true" /> המשימה עד המפגש הבא</h2>
-      <p>{latest.data.nextTask}</p>
+      <p class="task-text">{latest.data.nextTask.trim()}</p>
+      <p><a href={url(`meetings/${latest.id}#mashima`)}>לפרומפט ולכל הפרטים</a></p>
     </section>
   )}
 
@@ -87,6 +88,8 @@ const tiles = [
 </BaseLayout>
 
 <style>
+  .task-text { white-space: pre-line; }
+
   .hero {
     position: relative;
     margin: 1rem 0;
