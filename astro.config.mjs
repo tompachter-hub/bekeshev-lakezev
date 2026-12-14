@@ -8,4 +8,6 @@ export default defineConfig({
   site: 'https://tompachter-hub.github.io',
   base: '/bekeshev-lakezev',
   trailingSlash: 'ignore',
+  // מאגר הריווחים אוחד עם ארגז הכלים
+  redirects: { '/rivuchim': '/bekeshev-lakezev/toolbox/?team=1' },
 });

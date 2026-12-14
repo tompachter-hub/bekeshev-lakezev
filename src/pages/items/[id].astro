@@ -37,7 +37,7 @@ const year = (await getYears()).find((y) => y.id === d.year);
     {meeting && <> · עלה ב<a href={url(`meetings/${meeting.id}`)}>מפגש {meeting.data.number}: {meeting.data.title}</a></>}
   </p>
   <p>
-    {d.studentTeam && <><a href={url('rivuchim')}>חזרה למאגר הריווחים</a> · </>}
+    {d.studentTeam && <><a href={url('items/tsevet-hevai-gibush')}>איך עובד צוות הווי וגיבוש</a> · </>}
     <a href={url('toolbox')}>חזרה לארגז הכלים</a>
   </p>
 </BaseLayout>

@@ -3,14 +3,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ItemCard from '../components/ItemCard.astro';
 import PageHero from '../components/PageHero.astro';
 import { KINDS, RITUAL_TYPES } from '../content.config';
-import { getItems, getYears } from '../lib/content';
+import { getItems, getYears, url } from '../lib/content';
 
 const items = await getItems();
 const years = await getYears();
 ---
 <BaseLayout title="ארגז כלים" description="מהלכים, ריווחים, כלים ותוצרים מכל השנים">
   <PageHero title="ארגז כלים" subtitle="מהלכים, ריווחים, כלים ותוצרים מכל השנים" image="seeds" />
-  <p>אפשר לסנן לפי סוג, שנה וסוג ריווח.</p>
+  <p>
+    אפשר לסנן לפי סוג, שנה וסוג ריווח. כאן נמצאים גם הריווחים שצוות הווי וגיבוש של התלמידים מכין ומעביר –
+    <a href={url('items/tsevet-hevai-gibush')}>איך עובד הצוות</a>.
+  </p>
 
   <form class="filters" aria-label="סינון פריטים" onsubmit="return false">
     <label>
@@ -33,6 +36,10 @@ const years = await getYears();
         <option value="">הכול</option>
         {RITUAL_TYPES.map((r) => <option value={r}>{r}</option>)}
       </select>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="team" value="1" />
+      רק ריווחים של צוות הווי וגיבוש
     </label>
   </form>
 
@@ -57,12 +64,14 @@ const years = await getYears();
     const kind = f.get('kind') as string;
     const year = f.get('year') as string;
     const ritual = f.get('ritual') as string;
+    const team = f.get('team') === '1';
     let shown = 0;
     for (const c of cards) {
       const match =
         (!kind || c.dataset.kind === kind) &&
         (!year || c.dataset.year === year) &&
-        (!ritual || c.dataset.ritual === ritual);
+        (!ritual || c.dataset.ritual === ritual) &&
+        (!team || c.dataset.team === '1');
       c.hidden = !match;
       if (match) shown++;
     }
@@ -73,6 +82,10 @@ const years = await getYears();
     }
   }
   form.addEventListener('change', apply);
+  if (new URLSearchParams(location.search).get('team') === '1') {
+    form.querySelector<HTMLInputElement>('input[name=team]')!.checked = true;
+    apply();
+  }
 </script>
 
 <style>
@@ -86,6 +99,8 @@ const years = await getYears();
     .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   label { display: flex; flex-direction: column; font-weight: 700; font-size: 0.95rem; min-width: 0; }
+  .check { flex-direction: row; align-items: center; gap: 0.5rem; font-weight: 400; min-height: 44px; grid-column: 1 / -1; }
+  .check input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
   select {
     width: 100%;
     max-width: 100%;

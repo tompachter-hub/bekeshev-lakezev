@@ -11,6 +11,7 @@ const d = item.data;
   data-kind={d.kind}
   data-year={d.year}
   data-ritual={d.ritualType ?? ''}
+  data-team={d.studentTeam ? '1' : ''}
 >
   <article class="card with-icon">
     <span class="card-icon"><KindIcon kind={d.kind} size={22} /></span>
@@ -19,6 +20,7 @@ const d = item.data;
         <span class="tag">{d.kind}</span>
         {d.ritualType && <span class="tag">{d.ritualType}</span>}
         {d.duration && <span class="tag">{d.duration}</span>}
+        {d.studentTeam && <span class="tag">צוות הווי וגיבוש</span>}
         {d.draft && <span class="draft-badge">טיוטה</span>}
       </p>
       <h3>{d.title}</h3>
