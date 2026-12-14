@@ -26,11 +26,10 @@ const hasTaskDetails = meeting.body?.includes('id="mashima"') ?? false;
   <h1>{d.title}</h1>
   <p><strong>{d.summary}</strong></p>
 
-  {d.nextTask && (
+  {d.nextTask && !hasTaskDetails && (
     <section class="highlight task-box" aria-labelledby="task-h">
       <h2 id="task-h" class="section-head"><ListChecks size={24} aria-hidden="true" /> המשימה עד המפגש הבא</h2>
       <p class="task-text">{d.nextTask.trim()}</p>
-      {hasTaskDetails && <p><a class="btn" href="#mashima">לפרטים ולפרומפט</a></p>}
     </section>
   )}
 
@@ -74,7 +73,23 @@ const hasTaskDetails = meeting.body?.includes('id="mashima"') ?? false;
   .task-box { border-inline-start-width: 8px; padding: 1.2rem 1.3rem; }
   .task-box h2 { font-size: 1.35rem; }
   .task-text { white-space: pre-line; font-size: 1.1rem; line-height: 1.7; margin: 0.5rem 0 0.8rem; }
-  .meeting-body :global(.task-details) { margin-top: 2rem; }
-  .meeting-body :global(#mashima) { margin-top: 0; scroll-margin-top: 7rem; }
+  /* המשימה המפורטת בראש דף המפגש */
+  .meeting-body :global(.task-details) { border-inline-start-width: 8px; padding: 1.3rem 1.4rem; margin: 1.5rem 0 2.5rem; }
+  .meeting-body :global(.task-details #mashima) { font-size: 1.6rem; margin: 0 0 0.6rem; scroll-margin-top: 7rem; }
+  .meeting-body :global(.task-details h3) { font-size: 1.2rem; }
+  .meeting-body :global(.task-lead) { font-size: 1.1rem; line-height: 1.7; }
+  .meeting-body :global(details.prompt) { margin-top: 1.2rem; }
+  .meeting-body :global(details.prompt summary) {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+  }
+  .meeting-body :global(details.prompt blockquote) { background: var(--surface); }
   figure { margin: 1rem 0; }
 </style>
