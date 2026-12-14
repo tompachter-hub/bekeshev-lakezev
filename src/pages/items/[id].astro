@@ -17,6 +17,8 @@ const year = (await getYears()).find((y) => y.id === d.year);
   <p class="meta">
     <span class="tag">{d.kind}</span>
     {d.ritualType && <span class="tag">{d.ritualType}</span>}
+    {d.duration && <span class="tag">{d.duration}</span>}
+    {d.studentTeam && <span class="tag">צוות הווי וגיבוש</span>}
     {d.draft && <span class="draft-badge">טיוטה – לא מוצג באתר החי</span>}
   </p>
   <h1>{d.title}</h1>
@@ -34,5 +36,8 @@ const year = (await getYears()).find((y) => y.id === d.year);
     {year && <>מתוך <a href={url(`years/${d.year}`)}>{year.data.title}</a></>}
     {meeting && <> · עלה ב<a href={url(`meetings/${meeting.id}`)}>מפגש {meeting.data.number}: {meeting.data.title}</a></>}
   </p>
-  <p><a href={url('toolbox')}>חזרה לארגז הכלים</a></p>
+  <p>
+    {d.studentTeam && <><a href={url('rivuchim')}>חזרה למאגר הריווחים</a> · </>}
+    <a href={url('toolbox')}>חזרה לארגז הכלים</a>
+  </p>
 </BaseLayout>

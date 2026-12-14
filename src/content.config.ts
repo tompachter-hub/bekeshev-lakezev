@@ -23,6 +23,8 @@ export const RITUAL_TYPES = [
   'בחירה משחקית',
   'חושית',
   'עצירה וגמישות בזמן',
+  'יצירה',
+  'דף עבודה',
 ] as const;
 
 const years = defineCollection({
@@ -66,6 +68,8 @@ const items = defineCollection({
     url: z.string().optional(),
     whyRead: z.string().optional(),
     file: z.string().optional(),
+    duration: z.string().optional(), // משך הריווח, למשל "5 דקות"
+    studentTeam: z.boolean().default(false), // ריווח שצוות הווי וגיבוש של התלמידים מכין ומעביר
     draft: z.boolean().default(false),
   }),
 });

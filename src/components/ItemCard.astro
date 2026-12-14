@@ -18,6 +18,7 @@ const d = item.data;
       <p class="meta">
         <span class="tag">{d.kind}</span>
         {d.ritualType && <span class="tag">{d.ritualType}</span>}
+        {d.duration && <span class="tag">{d.duration}</span>}
         {d.draft && <span class="draft-badge">טיוטה</span>}
       </p>
       <h3>{d.title}</h3>
