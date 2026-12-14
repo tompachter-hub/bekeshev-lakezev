@@ -4,7 +4,7 @@ import { CalendarDays, Clock, MapPin } from '@lucide/astro';
 import { getSchedule, isoDate, url } from '../lib/content';
 interface Props { yearId: string; showLink?: boolean; }
 const { yearId, showLink = true } = Astro.props;
-const sessions = await getSchedule(yearId);
+const sessions = (await getSchedule(yearId)).filter((s) => !s.cancelled);
 const fmt = (d: Date) => d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
 ---
 <section class="next-meeting" aria-labelledby="next-h">

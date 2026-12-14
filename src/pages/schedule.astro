@@ -20,16 +20,17 @@ const meetingOn = (d: Date) => meetings.find((m) => isoDate(m.data.date) === iso
     <ol class="plain sessions">
       {sessions.map((s, i) => {
         const m = meetingOn(s.date);
+        const num = sessions.slice(0, i + 1).filter((x) => !x.cancelled).length;
         return (
-          <li class="session" data-date={isoDate(s.date)}>
+          <li class:list={['session', { 'is-cancelled': s.cancelled }]} data-date={isoDate(s.date)}>
             <span class="date-chip" aria-hidden="true">
               <span class="date-day">{s.date.getDate()}</span>
               <span class="date-month">{s.date.toLocaleDateString('he-IL', { month: 'short' })}</span>
             </span>
             <div>
               <p class="session-title">
-                מפגש {i + 1} · {s.date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-                <span class="past-badge">התקיים</span>
+                {s.cancelled ? 'מפגש' : `מפגש ${num}`} · {s.date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                {s.cancelled ? <span class="cancel-badge">בוטל</span> : <span class="past-badge">התקיים</span>}
               </p>
               {(s.time || s.place) && (
                 <p class="meta details">
@@ -82,4 +83,16 @@ const meetingOn = (d: Date) => meetings.find((m) => isoDate(m.data.date) === iso
   .session.is-past { background: transparent; }
   .session.is-past .date-chip { background: var(--muted); }
   .session.is-past .past-badge { display: inline-block; }
+  .cancel-badge {
+    display: inline-block;
+    font-weight: 400;
+    font-size: 0.8rem;
+    background: var(--border);
+    border-radius: 999px;
+    padding: 0 0.5rem;
+    margin-inline-start: 0.4rem;
+  }
+  .session.is-cancelled { background: transparent; color: var(--muted); }
+  .session.is-cancelled .date-chip { background: var(--muted); }
+  .session.is-cancelled .session-title { text-decoration: line-through; text-decoration-thickness: 1px; }
 </style>

@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import { ListChecks } from '@lucide/astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ItemCard from '../../components/ItemCard.astro';
 import CopyButton from '../../components/CopyButton.astro';
@@ -14,6 +15,7 @@ const d = meeting.data;
 const { Content } = await render(meeting);
 const items = (await getItems()).filter((i) => i.data.meeting === meeting.id);
 const year = (await getYears()).find((y) => y.id === d.year);
+const hasTaskDetails = meeting.body?.includes('id="mashima"') ?? false;
 ---
 <BaseLayout title={d.title} description={d.summary}>
   <p class="meta">
@@ -25,9 +27,10 @@ const year = (await getYears()).find((y) => y.id === d.year);
   <p><strong>{d.summary}</strong></p>
 
   {d.nextTask && (
-    <section class="highlight" aria-labelledby="task-h">
-      <h2 id="task-h">המשימה למפגש הבא</h2>
-      <p class="wa-text">{d.nextTask.trim()}</p>
+    <section class="highlight task-box" aria-labelledby="task-h">
+      <h2 id="task-h" class="section-head"><ListChecks size={24} aria-hidden="true" /> המשימה עד המפגש הבא</h2>
+      <p class="task-text">{d.nextTask.trim()}</p>
+      {hasTaskDetails && <p><a class="btn" href="#mashima">לפרטים ולפרומפט</a></p>}
     </section>
   )}
 
@@ -68,5 +71,10 @@ const year = (await getYears()).find((y) => y.id === d.year);
 
 <style>
   .wa-text { white-space: pre-line; margin: 0.4rem 0; }
+  .task-box { border-inline-start-width: 8px; padding: 1.2rem 1.3rem; }
+  .task-box h2 { font-size: 1.35rem; }
+  .task-text { white-space: pre-line; font-size: 1.1rem; line-height: 1.7; margin: 0.5rem 0 0.8rem; }
+  .meeting-body :global(.task-details) { margin-top: 2rem; }
+  .meeting-body :global(#mashima) { margin-top: 0; scroll-margin-top: 7rem; }
   figure { margin: 1rem 0; }
 </style>

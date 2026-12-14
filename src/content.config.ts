@@ -97,6 +97,7 @@ const schedule = defineCollection({
           time: z.string().optional(), // למשל "14:00–15:30"
           place: z.string().optional(),
           topic: z.string().optional(),
+          cancelled: z.boolean().default(false), // מפגש שבוטל: מוצג בלוח עם הסימון "בוטל" ולא נספר
         }),
       )
       .default([]),
