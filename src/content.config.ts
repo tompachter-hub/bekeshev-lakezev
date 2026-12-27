@@ -116,4 +116,32 @@ const summaries = defineCollection({
   }),
 });
 
-export const collections = { years, meetings, items, bots, schedule, summaries };
+// ״ההגה״ – קושי מוכר מהכיתה, המיומנות ממסמך דמות הבוגר והכלים שמתאימים לו. קובץ אחד לכל קושי.
+export const SKILLS = ['הכוונה עצמית', 'מודעות עצמית', 'התנהלות חברתית', 'חשיבה ביקורתית'] as const;
+
+const hegeh = defineCollection({
+  loader: glob({ pattern: '[^_]*.md', base: './src/content/hegeh' }),
+  schema: z.object({
+    order: z.number(),
+    quote: z.string(), // המשפט ששומעים בכיתה
+    see: z.string(), // מה המורה רואה
+    skill: z.enum(SKILLS),
+    part: z.string(), // המרכיב מתוך המיומנות
+    ability: z.string(), // יכולת הליבה, לפי מסמך דמות הבוגר
+    why: z.string(),
+    tools: z
+      .array(
+        z.object({
+          name: z.string(),
+          steps: z.array(z.string()).min(2).max(5),
+          say: z.string(),
+          easier: z.string(),
+          harder: z.string(),
+        }),
+      )
+      .min(1),
+    signs: z.array(z.string()).min(1),
+  }),
+});
+
+export const collections = { years, meetings, items, bots, schedule, summaries, hegeh };

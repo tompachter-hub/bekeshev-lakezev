@@ -2,11 +2,12 @@
 interface Props {
   text: string;
   label?: string;
+  success?: string;
 }
-const { text, label = 'העתקה' } = Astro.props;
+const { text, label = 'העתקה', success = 'הועתק! אפשר להדביק בקבוצה' } = Astro.props;
 ---
 <div class="copy-wrap">
-  <button type="button" class="btn copy-btn" data-copy={text}>{label}</button>
+  <button type="button" class="btn copy-btn" data-copy={text} data-success={success}>{label}</button>
   <span class="copy-status meta" role="status" aria-live="polite"></span>
 </div>
 
@@ -31,7 +32,7 @@ const { text, label = 'העתקה' } = Astro.props;
         ta.remove();
       }
       if (status) {
-        status.textContent = ok ? 'הועתק! אפשר להדביק בקבוצה' : 'ההעתקה לא הצליחה, אפשר לסמן את הטקסט ידנית';
+        status.textContent = ok ? (btn.dataset.success ?? 'הועתק!') : 'ההעתקה לא הצליחה, אפשר לסמן את הטקסט ידנית';
         setTimeout(() => (status.textContent = ''), 4000);
       }
     });

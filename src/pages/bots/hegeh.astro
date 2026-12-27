@@ -1,0 +1,182 @@
+---
+import { Presentation, Eye, MessageCircle, ArrowRight } from '@lucide/astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import CopyButton from '../../components/CopyButton.astro';
+import { getHegeh, getItems, url } from '../../lib/content';
+
+const list = await getHegeh();
+const DOC = 'https://meyda.education.gov.il/files/Planning/dmuthabogermatzegetmeiumanuiot.pdf';
+
+// הפרומפט נלקח מהפריט בארגז הכלים, כדי שיהיה לו מקור אחד
+const promptItem = (await getItems()).find((i) => i.id === 'tashpaz-prompt-nihul-atsmi');
+const basePrompt = (promptItem?.body ?? '')
+  .split('\n')
+  .filter((l) => l.startsWith('>'))
+  .map((l) => l.replace(/^> ?/, ''))
+  .join('\n');
+
+function promptFor(d: (typeof list)[number]['data']) {
+  const focus = `על מה אני רוצה לעבוד: ${d.skill} – ${d.part} (${d.ability})`;
+  const see = `מה אני רואה אצל התלמידים: ${d.see} משפט שאני שומעת: ״${d.quote}״`;
+  return basePrompt
+    .replace(/^על מה אני רוצה לעבוד:.*$/m, () => focus)
+    .replace(/^מה אני רואה אצל התלמידים:.*$/m, () => see);
+}
+---
+<BaseLayout title="ההגה" description="מהקושי שרואים בכיתה לכלי אחד לניהול עצמי שאפשר ללמד מחר">
+  <p class="meta"><a href={url('bots')}>בוטים</a></p>
+  <PageHero title="ההגה" subtitle="מהקושי שאני רואה בכיתה לכלי אחד שאפשר ללמד מחר" image="path" />
+
+  <section id="picker" aria-labelledby="pick-h">
+    <h2 id="pick-h" tabindex="-1">מה שומעים אצלך בכיתה?</h2>
+    <ul class="plain picks">
+      {list.map((c) => (
+        <li>
+          <a class="pick" href={`#${c.id}`}>
+            <span class="pick-quote">״{c.data.quote}״</span>
+            <span class="pick-see">{c.data.see}</span>
+            <span class="tag">{c.data.skill}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="meta">
+      המיומנויות לקוחות מ<a href={DOC} target="_blank" rel="noopener">מסמך דמות הבוגרת והבוגר</a> של משרד החינוך. הכלים הם הצעות להתנסות, וכדאי להתאים אותם לכיתה. הדף לא שומר שום מידע.
+    </p>
+  </section>
+
+  {list.map(({ id, data: d }) => (
+    <article class="challenge" id={id} aria-labelledby={`${id}-h`}>
+      <p class="back"><a href="#picker"><ArrowRight size={18} aria-hidden="true" /> לכל המשפטים</a></p>
+      <h2 id={`${id}-h`} tabindex="-1">״{d.quote}״</h2>
+      <p>{d.see}</p>
+
+      <div class="highlight">
+        <h3>המיומנות: {d.skill}</h3>
+        <p><strong>{d.part}</strong> – {d.ability}.</p>
+        <p><strong>מה אולי קורה שם?</strong> {d.why}</p>
+      </div>
+
+      <h3 class="part-h">כלים שאפשר ללמד מחר</h3>
+      {d.tools.map((t) => (
+        <section class="card tool">
+          <h4>{t.name}</h4>
+          <ol class="steps">{t.steps.map((s) => <li>{s}</li>)}</ol>
+          <p class="say"><MessageCircle size={18} aria-hidden="true" /> <span><strong>מה אני אומרת:</strong> ״{t.say}״</span></p>
+          <p><strong>למי שמתקשה:</strong> {t.easier}</p>
+          <p><strong>למי שזקוק לאתגר:</strong> {t.harder}</p>
+          <button type="button" class="btn show-btn"><Presentation size={20} aria-hidden="true" /> הקרנה על הלוח</button>
+        </section>
+      ))}
+
+      <h3 class="part-h section-head"><Eye size={20} aria-hidden="true" /> איך אדע שזה עובד?</h3>
+      <ul>{d.signs.map((s) => <li>{s}</li>)}</ul>
+      <p class="meta">מסתכלות על הכיתה כולה. מה שראית יכול לשמש ייצוג למפגש ולמטלת הסיכום.</p>
+
+      {basePrompt && (
+        <section class="card">
+          <h3>רוצה כלי משלך?</h3>
+          <p>מעתיקות את הפרומפט ומדביקות ב־Claude,‏ Gemini או ChatGPT. הקושי והמיומנות כבר כתובים בו, ונשאר למלא רק את פרטי הכיתה. בלי שמות של תלמידים.</p>
+          <CopyButton text={promptFor(d)} label="העתקת הפרומפט" success="הועתק! אפשר להדביק בצ׳אט" />
+        </section>
+      )}
+    </article>
+  ))}
+
+  <dialog id="board" aria-labelledby="board-h">
+    <button type="button" class="btn" id="board-close">סגירה</button>
+    <h2 id="board-h"></h2>
+    <ol></ol>
+  </dialog>
+</BaseLayout>
+
+<script>
+  const picker = document.getElementById('picker')!;
+  const challenges = [...document.querySelectorAll<HTMLElement>('.challenge')];
+
+  // בלי JavaScript הכול מוצג ברצף והקישורים עובדים; עם JavaScript מוצג רק המשפט שנבחר
+  function show(moveFocus: boolean) {
+    const id = location.hash.slice(1);
+    const current = challenges.find((c) => c.id === id);
+    picker.hidden = !!current;
+    challenges.forEach((c) => (c.hidden = c !== current));
+    if (current) window.scrollTo(0, 0);
+    if (moveFocus && (current || id === 'picker')) {
+      (current ?? picker).querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }
+  window.addEventListener('hashchange', () => {
+    if (board.open) board.close();
+    show(true);
+  });
+
+  const board = document.getElementById('board') as HTMLDialogElement;
+  document.querySelectorAll('.show-btn').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const tool = btn.closest('.tool')!;
+      board.querySelector('h2')!.textContent = tool.querySelector('h4')!.textContent;
+      board.querySelector('ol')!.replaceChildren(
+        ...[...tool.querySelectorAll('.steps li')].map((li) => {
+          const el = document.createElement('li');
+          el.textContent = li.textContent;
+          return el;
+        }),
+      );
+      board.showModal();
+    }),
+  );
+  document.getElementById('board-close')!.addEventListener('click', () => board.close());
+  show(false);
+</script>
+
+<style>
+  .picks { display: grid; gap: 0.75rem; }
+  @media (min-width: 640px) { .picks { grid-template-columns: 1fr 1fr; } }
+  .pick {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem;
+    height: 100%; padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--text); text-decoration: none;
+  }
+  .pick:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .pick:hover .tag { background: var(--surface); }
+  .pick-quote { font-weight: 700; font-size: 1.15rem; line-height: 1.35; }
+  .pick-see { color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+  .pick .tag { margin-top: auto; }
+
+  .challenge { scroll-margin-top: 8rem; }
+  .challenge > h2 { font-size: 1.6rem; margin: 0.5rem 0; }
+  h2:focus { outline: none; }
+  .back a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; }
+  .highlight h3 { margin-top: 0; }
+  .highlight p { margin: 0.4rem 0; }
+  .part-h { font-size: 1.2rem; }
+  .tool { padding: 1.1rem 1.25rem 1.25rem; }
+  .tool h4 { margin: 0; font-size: 1.15rem; }
+  .steps { margin: 0.6rem 0 0.9rem; padding-inline-start: 1.5rem; }
+  .steps li { margin: 0.2rem 0; }
+  .steps li::marker { color: var(--accent); font-weight: 700; }
+  .say { display: flex; gap: 0.5rem; }
+  .say svg { flex: none; margin-top: 0.3rem; color: var(--accent); }
+  .show-btn { margin-top: 0.75rem; }
+
+  #board {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none;
+    margin: 0; border: 0; padding: clamp(1rem, 4vh, 3rem) clamp(1.25rem, 6vw, 6rem);
+    background: var(--bg); color: var(--text); overflow: auto;
+  }
+  #board h2 { font-size: clamp(2rem, 8vmin, 5rem); margin: 0.5rem 0 clamp(1rem, 4vh, 2.5rem); }
+  #board ol { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: clamp(0.9rem, 3vh, 2rem); }
+  /* הפריטים נוצרים בסקריפט, ולכן הסלקטור גלובלי */
+  #board ol :global(li) {
+    counter-increment: s; display: flex; align-items: center; gap: 0.6em;
+    font-size: clamp(1.4rem, 5.6vmin, 3.5rem); line-height: 1.25;
+  }
+  #board ol :global(li)::before {
+    content: counter(s); flex: none; display: grid; place-items: center;
+    width: 1.7em; height: 1.7em; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700;
+  }
+</style>

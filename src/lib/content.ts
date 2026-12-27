@@ -40,6 +40,11 @@ export async function getBots() {
   return all.sort((a, b) => b.data.order - a.data.order);
 }
 
+export async function getHegeh() {
+  const all = await getCollection('hegeh');
+  return all.sort((a, b) => a.data.order - b.data.order);
+}
+
 export async function getSchedule(yearId: string) {
   const all = await getCollection('schedule', (s) => s.data.year === yearId);
   return all
