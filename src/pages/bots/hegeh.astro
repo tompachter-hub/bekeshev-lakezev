@@ -1,88 +1,160 @@
 ---
-import { Presentation, Eye, MessageCircle, ArrowRight } from '@lucide/astro';
+import { Presentation, Printer } from '@lucide/astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PageHero from '../../components/PageHero.astro';
 import CopyButton from '../../components/CopyButton.astro';
-import { getHegeh, getItems, url } from '../../lib/content';
+import { CLUSTERS } from '../../content.config';
+import { getHegeh, url } from '../../lib/content';
 
-const list = await getHegeh();
+const skills = await getHegeh();
 const DOC = 'https://meyda.education.gov.il/files/Planning/dmuthabogermatzegetmeiumanuiot.pdf';
-
-// הפרומפט נלקח מהפריט בארגז הכלים, כדי שיהיה לו מקור אחד
-const promptItem = (await getItems()).find((i) => i.id === 'tashpaz-prompt-nihul-atsmi');
-const basePrompt = (promptItem?.body ?? '')
-  .split('\n')
-  .filter((l) => l.startsWith('>'))
-  .map((l) => l.replace(/^> ?/, ''))
-  .join('\n');
-
-function promptFor(d: (typeof list)[number]['data']) {
-  const focus = `על מה אני רוצה לעבוד: ${d.skill} – ${d.part} (${d.ability})`;
-  const see = `מה אני רואה אצל התלמידים: ${d.see} משפט שאני שומעת: ״${d.quote}״`;
-  return basePrompt
-    .replace(/^על מה אני רוצה לעבוד:.*$/m, () => focus)
-    .replace(/^מה אני רואה אצל התלמידים:.*$/m, () => see);
-}
+const BANDS = ['א׳', 'ב׳–ג׳', 'ד׳–ה׳', 'ו׳–ז׳', 'ח׳'];
+const FORMATS = ['כרטיסייה עם תמונות', 'כרטיסייה עם תמונות', 'כרטיסייה', 'כרטיסייה או דף עבודה', 'תבנית מוקרנת או דיגיטלית'];
+const GRADES = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳'];
+const GRADE_BAND = [0, 1, 1, 2, 2, 3, 3, 4];
+const SUBJECTS = ['שפה', 'מתמטיקה', 'גאומטריה', 'מדעים', 'תנ״ך', 'היסטוריה', 'גאוגרפיה', 'אנגלית', 'כישורי חיים', 'אמנות'];
+const OUTPUTS = [
+  ['sheet', 'דף עבודה לתלמידים'],
+  ['lesson', 'מערך שיעור'],
+  ['unit', 'מערך תהליכי (3–4 שיעורים)'],
+  ['adapt', 'התאמת דף או מערך קיים'],
+];
+const NEEDS = ['כיתה הטרוגנית', 'קשיי קריאה', 'קשיי קשב', 'עברית כשפה שנייה', 'חינוך מיוחד', 'כיתת תקשורת', 'כיתה גדולה', 'קבוצה קטנה', 'תלמידים מתקדמים'];
+const START = 2; // השכבה שמוצגת בהתחלה: ד׳–ה׳
 ---
-<BaseLayout title="ההגה" description="מהקושי שרואים בכיתה לכלי אחד לניהול עצמי שאפשר ללמד מחר">
-  <p class="meta"><a href={url('bots')}>בוטים</a></p>
-  <PageHero title="ההגה" subtitle="מהקושי שאני רואה בכיתה לכלי אחד שאפשר ללמד מחר" image="path" />
+<BaseLayout title="ההגה" description="שש מיומנויות של ניהול עצמי: מחולל פרומפטים וכרטיסיות לכל שכבה" wide>
+  <p class="meta crumb"><a href={url('bots')}>בוטים</a></p>
 
-  <section id="picker" aria-labelledby="pick-h">
-    <h2 id="pick-h" tabindex="-1">מה שומעים אצלך בכיתה?</h2>
-    <ul class="plain picks">
-      {list.map((c) => (
-        <li>
-          <a class="pick" href={`#${c.id}`}>
-            <span class="pick-quote">״{c.data.quote}״</span>
-            <span class="pick-see">{c.data.see}</span>
-            <span class="tag">{c.data.skill}</span>
-          </a>
-        </li>
+  <form id="maker" autocomplete="off" aria-labelledby="maker-h">
+    <div class="maker">
+    <h1 id="maker-h">ההגה: שש מיומנויות של ניהול עצמי</h1>
+    <p class="lead">בוחרות מיומנות, מתארות את הכיתה ואת המשימה, ומקבלות פרומפט מוכן לדף עבודה או למערך שיעור.</p>
+
+      <h2><span class="num">1</span> בחרו מיומנות אחת או יותר, מאותו אשכול</h2>
+      {CLUSTERS.map((cl) => (
+        <fieldset class="cluster" data-cluster={cl}>
+          <legend>אשכול {cl}</legend>
+          <div class="skill-grid">
+            {skills.filter((s) => s.data.cluster === cl).map((s) => (
+              <label class="skill">
+                <input type="checkbox" name="skill" value={s.id} data-cluster={cl} data-name={s.data.name} data-official={s.data.official} data-embed={s.data.embed} />
+                <span class="skill-name">{s.data.name}</span>
+                <span class="skill-desc">{s.data.desc}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       ))}
-    </ul>
-    <p class="meta">
-      המיומנויות לקוחות מ<a href={DOC} target="_blank" rel="noopener">מסמך דמות הבוגרת והבוגר</a> של משרד החינוך. הכלים הם הצעות להתנסות, וכדאי להתאים אותם לכיתה. הדף לא שומר שום מידע.
-    </p>
-  </section>
+      <p class="picked" id="picked" role="status">לא נבחרה מיומנות</p>
 
-  {list.map(({ id, data: d }) => (
-    <article class="challenge" id={id} aria-labelledby={`${id}-h`}>
-      <p class="back"><a href="#picker"><ArrowRight size={18} aria-hidden="true" /> לכל המשפטים</a></p>
-      <h2 id={`${id}-h`} tabindex="-1">״{d.quote}״</h2>
-      <p>{d.see}</p>
+    </div>
 
-      <div class="highlight">
-        <h3>המיומנות: {d.skill}</h3>
-        <p><strong>{d.part}</strong> – {d.ability}.</p>
-        <p><strong>מה אולי קורה שם?</strong> {d.why}</p>
+    <div class="step2">
+      <div class="form-col">
+        <h2><span class="num">2</span> אפיון הכיתה והמשימה</h2>
+        <fieldset>
+          <legend>מה ליצור?</legend>
+          <div class="chips">
+            {OUTPUTS.map(([v, l], i) => <label class="chip"><input type="radio" name="out" value={v} checked={i === 0} /><span>{l}</span></label>)}
+          </div>
+        </fieldset>
+        <div class="fields">
+          <label>כיתה
+            <select name="grade">{GRADES.map((g, i) => <option value={i} selected={g === 'ה׳'}>{g}</option>)}</select>
+          </label>
+          <label>אופן עבודה
+            <select name="mode"><option>אישית</option><option>בזוגות</option><option>בקבוצות</option></select>
+          </label>
+          <label>מקצוע
+            <select name="subject"><option value="">בחרו מקצוע</option>{SUBJECTS.map((x) => <option>{x}</option>)}</select>
+          </label>
+          <label>משך השיעור
+            <select name="time"><option>20 דקות</option><option selected>45 דקות</option><option>90 דקות</option></select>
+          </label>
+        </div>
+        <label class="field"><span id="topic-label">נושא או חומר הלימוד</span>
+          <textarea name="topic" rows="4" placeholder="לדוגמה: שמות שונים לשבר. הכי מדויק: להדביק כאן את הקטע מספר הלימוד."></textarea>
+        </label>
+        <p class="meta hint">כשמדביקים טקסט, הבינה המלאכותית מתבקשת לבנות רק ממנו. בלי טקסט היא מתבקשת לסמן מה צריך לבדוק.</p>
+        <fieldset>
+          <legend>אפיון הכיתה <span class="opt">(לא חובה)</span></legend>
+          <div class="chips">
+            {NEEDS.map((n) => <label class="chip"><input type="checkbox" name="need" value={n} /><span>{n}</span></label>)}
+          </div>
+        </fieldset>
+        <label class="field"><span>עוד על הכיתה <span class="opt">(לא חובה)</span></span>
+          <textarea name="more" rows="2" placeholder="לדוגמה: 12 תלמידים, אוהבים לעבוד עם תמונות"></textarea>
+        </label>
+        <p class="meta hint">בלי שמות ובלי פרטים מזהים על תלמידים. הדף לא שומר ולא שולח את מה שכתבת.</p>
       </div>
 
-      <h3 class="part-h">כלים שאפשר ללמד מחר</h3>
-      {d.tools.map((t) => (
-        <section class="card tool">
-          <h4>{t.name}</h4>
-          <ol class="steps">{t.steps.map((s) => <li>{s}</li>)}</ol>
-          <p class="say"><MessageCircle size={18} aria-hidden="true" /> <span><strong>מה אני אומרת:</strong> ״{t.say}״</span></p>
-          <p><strong>למי שמתקשה:</strong> {t.easier}</p>
-          <p><strong>למי שזקוק לאתגר:</strong> {t.harder}</p>
-          <button type="button" class="btn show-btn"><Presentation size={20} aria-hidden="true" /> הקרנה על הלוח</button>
-        </section>
-      ))}
+      <div class="result">
+        <h2><span class="num">3</span> <label for="prompt">הפרומפט שלך</label></h2>
+        <p id="need-skill">בחרו מיומנות בשלב 1, והפרומפט ייכתב כאן.</p>
+        <div id="ready" hidden>
+          <textarea id="prompt" rows="16"></textarea>
+          <CopyButton text="" label="העתקת הפרומפט" success="הועתק! אפשר להדביק בצ׳אט" />
+          <p class="meta">מדביקות ב־Claude,‏ Gemini או ChatGPT. הפרומפט מתעדכן לפי הבחירות, ולכן כדאי לערוך אותו ידנית רק בסוף.</p>
+          <h3>מה ייכנס למשימה</h3>
+          <ul id="included"></ul>
+        </div>
+      </div>
+    </div>
+  </form>
 
-      <h3 class="part-h section-head"><Eye size={20} aria-hidden="true" /> איך אדע שזה עובד?</h3>
-      <ul>{d.signs.map((s) => <li>{s}</li>)}</ul>
-      <p class="meta">מסתכלות על הכיתה כולה. מה שראית יכול לשמש ייצוג למפגש ולמטלת הסיכום.</p>
+  <section class="range" aria-labelledby="range-h">
+    <h2 id="range-h">עיון במיומנויות: הרצף מא׳ עד ח׳</h2>
+    <p class="meta">לכל מיומנות יש כרטיסייה לכל שכבה. בחרו מיומנות ושכבה כדי לראות אותה.</p>
+    <div class="tabs" role="group" aria-label="בחירת מיומנות">
+      {skills.map((s, i) => <button type="button" class="tab" data-skill={s.id} aria-pressed={i === 0 ? 'true' : 'false'}>{s.data.name}</button>)}
+    </div>
 
-      {basePrompt && (
-        <section class="card">
-          <h3>רוצה כלי משלך?</h3>
-          <p>מעתיקות את הפרומפט ומדביקות ב־Claude,‏ Gemini או ChatGPT. הקושי והמיומנות כבר כתובים בו, ונשאר למלא רק את פרטי הכיתה. בלי שמות של תלמידים.</p>
-          <CopyButton text={promptFor(d)} label="העתקת הפרומפט" success="הועתק! אפשר להדביק בצ׳אט" />
-        </section>
-      )}
-    </article>
-  ))}
+    {skills.map((s, i) => (
+      <div class="skill-view" data-skill={s.id} hidden={i !== 0}>
+        <p class="skill-head"><strong>{s.data.name}</strong> <span>{s.data.desc}</span></p>
+        <p class="meta">במסמך דמות הבוגר – {s.data.official}.</p>
+        <div class="stairs" role="group" aria-label={`שכבות: ${s.data.name}`}>
+          {s.data.levels.map((l, b) => (
+            <button type="button" class="stair" data-band={b} style={`--h:${b}`} aria-pressed={b === START ? 'true' : 'false'}>
+              <span class="stair-grade">{BANDS[b]}</span>
+              <span>{l.goal}</span>
+            </button>
+          ))}
+        </div>
+        {s.data.levels.map((l, b) => (
+          <article class="scaffold" data-band={b} hidden={b !== START}>
+            <header>
+              <h3>{s.data.name} • {BANDS[b]}</h3>
+              <p>פורמט: {FORMATS[b]}</p>
+            </header>
+            <div class="cells">
+              <div><h4>1 · מטרה בשפת התלמיד</h4><p class="goal">{l.goal}</p></div>
+              <div><h4>2 · צעדי עבודה</h4><ol class="steps">{l.steps.map((x) => <li>{x}</li>)}</ol></div>
+              <div><h4>3 · תבניות משפט</h4><ul class="frames">{l.frames.map((x) => <li>״{x}״</li>)}</ul></div>
+              <div><h4>4 · בדיקה עצמית</h4><ul class="check">{l.check.map((x) => <li>{x}</li>)}</ul></div>
+            </div>
+            <footer class="btn-row">
+              <button type="button" class="btn show-btn"><Presentation size={20} aria-hidden="true" /> הקרנה על הלוח</button>
+              <button type="button" class="btn ghost print-btn"><Printer size={20} aria-hidden="true" /> הדפסה</button>
+            </footer>
+          </article>
+        ))}
+      </div>
+    ))}
+  </section>
+
+  <section class="how" aria-labelledby="how-h">
+    <h2 id="how-h">איך עובדים עם הכרטיסייה בכיתה</h2>
+    <p class="meta">הכרטיסייה מעבירה את ההגה לתלמידים: הם יודעים מה הצעד הבא בלי לחכות למורה.</p>
+    <ol class="plain flow">
+      <li><strong>1 · הכרטיסייה</strong> עובדים לבד לפי הצעדים, תבניות המשפט והבדיקה העצמית.</li>
+      <li><strong>2 · חבר לשולחן</strong> נתקעים? מתייעצים קודם עם חבר או עם שולחן עזרה ראשונה.</li>
+      <li><strong>3 · המורה</strong> עדיין קשה? פונים למורה, והיא עוזרת לחזור לצעד המתאים בכרטיסייה.</li>
+    </ol>
+    <p>בפעם הראשונה מדגימים את הכרטיסייה מול כל הכיתה ומתרגלים אותה יחד. עובדים עם כרטיסייה אחת בכל פעם.</p>
+    <p class="meta">
+      המיומנויות מבוססות על <a href={DOC} target="_blank" rel="noopener">מסמך דמות הבוגרת והבוגר</a> של משרד החינוך. הכרטיסיות הן הצעות להתנסות, וכדאי להתאים אותן לכיתה. מבנה הדף בהשראת דשבורד שבנתה עמיתה.
+    </p>
+  </section>
 
   <dialog id="board" aria-labelledby="board-h">
     <button type="button" class="btn" id="board-close">סגירה</button>
@@ -91,92 +163,321 @@ function promptFor(d: (typeof list)[number]['data']) {
   </dialog>
 </BaseLayout>
 
+<script is:inline define:vars={{ GRADES, GRADE_BAND }}>
+  window.hegeh = { GRADES, GRADE_BAND };
+</script>
 <script>
-  const picker = document.getElementById('picker')!;
-  const challenges = [...document.querySelectorAll<HTMLElement>('.challenge')];
+  const { GRADES, GRADE_BAND } = (window as any).hegeh as { GRADES: string[]; GRADE_BAND: number[] };
+  const $ = <T extends HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!;
+  const $$ = <T extends HTMLElement>(s: string, root: ParentNode = document) => [...root.querySelectorAll<T>(s)];
+  const text = (el: Element) => (el.textContent ?? '').trim();
 
-  // בלי JavaScript הכול מוצג ברצף והקישורים עובדים; עם JavaScript מוצג רק המשפט שנבחר
-  function show(moveFocus: boolean) {
-    const id = location.hash.slice(1);
-    const current = challenges.find((c) => c.id === id);
-    picker.hidden = !!current;
-    challenges.forEach((c) => (c.hidden = c !== current));
-    if (current) window.scrollTo(0, 0);
-    if (moveFocus && (current || id === 'picker')) {
-      (current ?? picker).querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
-    }
+  // ---- מחולל הפרומפט ----
+  const form = $<HTMLFormElement>('#maker');
+  const output = $<HTMLTextAreaElement>('#prompt');
+  const copyBtn = $<HTMLButtonElement>('.copy-btn', form);
+  const boxes = $$<HTMLInputElement>('input[name=skill]', form);
+
+  const NEED_RULES: Record<string, string> = {
+    'כיתה הטרוגנית': 'הכיני שתי רמות לאותה משימה: אותה מטרה, עם יותר תמיכה או עם יותר אתגר.',
+    'קשיי קריאה': 'מעט טקסט ומשפטים קצרים מאוד. אפשר לענות גם בסימון, בציור או בעל פה.',
+    'קשיי קשב': 'חלקי את העבודה לחלקים קצרים, עם הפוגה קצרה באמצע ודרך ברורה לחזור ממנה.',
+    'עברית כשפה שנייה': 'הוסיפי בנק מילים קצר עם הסבר פשוט, והימנעי מביטויים ומסלנג.',
+    'חינוך מיוחד': 'הוראה אחת בכל פעם, דוגמה פתורה לפני כל סוג משימה ופחות פריטים בעמוד.',
+    'כיתת תקשורת': 'מבנה קבוע וצפוי, הוראה אחת בכל שורה, שפה מילולית ומדויקת, ומקום לסמל או לתמונה ליד כל צעד.',
+    'כיתה גדולה': 'התלמידים יוכלו להתחיל ולהמשיך בלי שאעבור בין כולם.',
+    'קבוצה קטנה': 'הוסיפי נקודה אחת לשיח קצר או לתרגול משותף.',
+    'תלמידים מתקדמים': 'הוסיפי משימת העמקה באותו נושא, ולא עוד מאותו הדבר.',
+  };
+
+  const cardFor = (box: HTMLInputElement) =>
+    $(`.skill-view[data-skill="${box.value}"] .scaffold[data-band="${GRADE_BAND[Number(new FormData(form).get('grade'))]}"]`);
+
+  function buildPrompt(picked: HTMLInputElement[]) {
+    const f = new FormData(form);
+    const get = (name: string) => String(f.get(name) ?? '').trim();
+    const grade = GRADES[Number(get('grade'))];
+    const needs = f.getAll('need').map(String);
+    const out = get('out');
+    const many = picked.length > 1;
+    const forTeacher = out === 'lesson' || out === 'unit';
+    const topic = get('topic');
+
+    const what = {
+      sheet: 'דף עבודה לתלמידים',
+      lesson: 'מערך שיעור',
+      unit: 'מערך תהליכי של 3–4 שיעורים',
+      adapt: 'גרסה מותאמת לדף או למערך שאני מצרפת',
+    }[out]!;
+
+    const blocks = picked.map((box) => {
+      const card = cardFor(box);
+      const list = (sel: string) => $$(`${sel} li`, card).map(text);
+      return [
+        `${box.dataset.name} – ${box.dataset.official}`,
+        `- מטרה: ${text($('.goal', card))}`,
+        `- צעדים: ${list('.steps').map((x, i) => `${i + 1}. ${x}`).join(' ')}`,
+        `- תבניות משפט: ${list('.frames').join(' ')}`,
+        `- בדיקה עצמית: ${list('.check').join(' ')}`,
+        `- איך משלבים: ${box.dataset.embed}`,
+      ].join('\n');
+    });
+
+    // כללים לכל דף שהתלמידים מקבלים
+    const sheetRules = [
+      'זה דף למידה על הנושא, לא דף על המיומנות. הצעדים ותבניות המשפט משולבים בתוך המשימות, במקום שבו צריך אותם. שמות המיומנויות לא מופיעים בדף התלמיד.',
+      'מבנה הדף: כותרת, שם וכיתה, שורת מטרה קצרה (״היום נלמד…״), שורת תזכורת קטנה, 4–6 משימות מהקל אל הקשה, ובסוף משבצת או שתיים לבדיקה עצמית.',
+      'שורת התזכורת: ״נתקענו? 1. קוראים שוב 2. שואלים חבר 3. פונים למורה״.',
+      'לפני המשימה המרכזית יש מסגרת ״המשימה שלכם״: מה מכינים, מה חייב להופיע, איפה כותבים, כמה זמן יש ואיך יודעים שסיימנו.',
+      'כל מה שהתלמידים צריכים (טקסט, נתונים, דוגמה) מופיע בדף לפני שמבקשים להשתמש בו.',
+      'פעולה אחת בכל הוראה, אות בגודל 12 לפחות ומקום אמיתי לכתיבה. עד שני עמודים. אם אין מקום, עדיף להוריד משימה ולא לצופף.',
+    ];
+    const lessonRules = [
+      `חלקי את השיעור (${get('time')}) לשלבים עם זמן לכל שלב: פתיחה, הדגמה, עבודה עצמאית וסיכום.`,
+      'בהדגמה כתבי מה אני אומרת ומה אני מראה. התלמידים רואים אותי מפעילה את הצעדים לפני שהם עושים אותם לבד.',
+      'לעבודה העצמאית צרפי כרטיסייה מוכנה לתלמידים: מטרה, 3–4 צעדים, תבניות משפט ובדיקה עצמית.',
+      'שלבי ריווח קצר אחד, וכתבי בדיוק איך חוזרים ממנו ללמידה.',
+      'כתבי מה התלמידים עושים כשנתקעים (חבר ואז מורה) ומה הם עושים כשמסיימים.',
+      'סיימי בסימן אחד או שניים שאפשר לראות בכיתה כולה ומעידים שהמיומנות מתפתחת.',
+    ];
+    const unitRules = [
+      `תכנני 3–4 שיעורים של ${get('time')}. פתחי בטבלה קצרה: שיעור, מטרה בנושא, מטרה במיומנות ומה התלמידים מכינים.`,
+      'העבירי את האחריות בהדרגה: בשיעור הראשון אני מדגימה, אחר כך מתרגלים יחד, ובשיעור האחרון התלמידים עובדים לבד.',
+      'לכל שיעור כתבי פתיחה, עבודה עצמאית, ריווח קצר וסיכום.',
+      'צרפי כרטיסייה אחת לתלמידים שמלווה את כל השיעורים, ובה מטרה, צעדים, תבניות משפט ובדיקה עצמית.',
+      'סיימי בתוצר קצר של התלמידים, ובסימן אחד לכל שיעור שמראה לי שהמיומנות מתפתחת.',
+    ];
+    const adaptRules = [
+      'שמרי על התוכן, על המטרה הלימודית ועל רמת הקושי של החומר שצירפתי. שני רק את מה שעוזר לתלמידים לעבוד לבד.',
+      'אם צירפתי דף לתלמידים, שלבי את הצעדים ותבניות המשפט בתוך המשימות הקיימות, בלי להזכיר לתלמידים את שמות המיומנויות. אם צירפתי מערך, הוסיפי הדגמה קצרה של הצעדים וכרטיסייה לעבודה עצמאית.',
+      'פשטי הוראות ארוכות: פעולה אחת בכל הוראה, ומקום אמיתי לכתיבה.',
+      'בסוף כתבי לי בקצרה מה שינית ולמה.',
+    ];
+    const rules = [
+      ...{ sheet: sheetRules, lesson: lessonRules, unit: unitRules, adapt: adaptRules }[out]!,
+      ...needs.map((n) => NEED_RULES[n]),
+      ...(many ? ['שלבי את המיומנויות למהלך אחד פשוט, בלי להעמיס.'] : []),
+      ...(get('subject') === 'אנגלית' ? ['התוכן הלימודי באנגלית ברמת הכיתה, וההוראות בעברית.'] : []),
+      ...(['מתמטיקה', 'גאומטריה'].includes(get('subject')) ? ['סימנים ומספרים בכתיב של ספרי הלימוד (×, :, −, =), בלי קוד LaTeX.'] : []),
+      'התאימי לתכנית הלימודים של משרד החינוך לשכבה הזו. אם הדבקתי טקסט, הסתמכי רק עליו. אם לא, אל תמציאי נתונים, תאריכים או ציטוטים, וסמני [לבדיקה] ליד עובדה שאינך בטוחה בה.',
+      'עברית פשוטה שמתאימה לגיל, מימין לשמאל, גם בטבלאות. פני אל התלמידים בלשון רבים ואליי בלשון נקבה.',
+    ];
+
+    return [
+      `את מומחית להוראה ולפיתוח של ניהול עצמי אצל תלמידים. הכיני לי ${what}, שבתוכו התלמידים מתרגלים ${many ? 'כמה מיומנויות' : 'מיומנות אחת'} של ניהול עצמי.`,
+      '',
+      'פרטים:',
+      `- כיתה: ${grade}`,
+      `- מקצוע: ${get('subject') || '[להשלים]'}`,
+      `- אופן עבודה: ${get('mode')}`,
+      `- משך השיעור: ${get('time')}`,
+      ...(needs.length ? [`- אפיון הכיתה: ${needs.join(', ')}`] : []),
+      ...(get('more') ? [`- עוד על הכיתה: ${get('more')}`] : []),
+      '',
+      out === 'adapt' ? 'הדף או המערך הקיים:' : 'נושא או חומר לימוד:',
+      topic || (out === 'adapt' ? '[להדביק כאן או לצרף קובץ]' : '[לכתוב נושא או להדביק טקסט]'),
+      '',
+      `${many ? 'המיומנויות' : 'המיומנות'}, לפי הכרטיסייה של שכבה זו (רקע בשבילך, לא להעתקה כמו שהיא):`,
+      blocks.join('\n\n'),
+      '',
+      'דרישות:',
+      ...rules.map((r, i) => `${i + 1}. ${r}`),
+      '',
+      ...(forTeacher
+        ? ['בסוף הוסיפי הערות קצרות למורה: עובדות שכדאי לבדוק מול ספר הלימוד והנחות שהנחת.']
+        : [
+            'הערות למורה: כתבי אותן במסמך נפרד. אם אי אפשר, שימי אותן אחרי הדף, מתחת לשורה ״סוף דף התלמיד״. כללי בהן:',
+            '- שלוש שאלות שיחזירו תלמיד שנתקע לצעד המתאים, בלי לגלות את התשובה.',
+            '- רמז קטן אחד לחלק הקשה ביותר.',
+            '- עובדות שכדאי לבדוק מול ספר הלימוד והנחות שהנחת.',
+          ]),
+    ].join('\n');
   }
-  window.addEventListener('hashchange', () => {
-    if (board.open) board.close();
-    show(true);
+
+  function refresh() {
+    const picked = boxes.filter((b) => b.checked);
+    const cluster = picked[0]?.dataset.cluster;
+    boxes.forEach((b) => (b.disabled = !!cluster && b.dataset.cluster !== cluster));
+    $('#picked').textContent = picked.length
+      ? `נבחרו: ${picked.map((b) => b.dataset.name).join(', ')}. כדי לעבור לאשכול השני, בטלו את הבחירה.`
+      : 'לא נבחרה מיומנות';
+    $('#ready').hidden = !picked.length;
+    $('#need-skill').hidden = !!picked.length;
+    $('#topic-label').textContent = new FormData(form).get('out') === 'adapt' ? 'הדף או המערך הקיים' : 'נושא או חומר הלימוד';
+    $('#included').replaceChildren(
+      ...picked.map((b) => {
+        const name = Object.assign(document.createElement('strong'), { textContent: `${b.dataset.name}: ` });
+        const li = document.createElement('li');
+        li.append(name, text($('.goal', cardFor(b))));
+        return li;
+      }),
+    );
+    output.value = picked.length ? buildPrompt(picked) : '';
+    copyBtn.dataset.copy = output.value;
+  }
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    const mode = $<HTMLSelectElement>('[name=mode]', form);
+    if (el.value === 'tsevet' && el.checked && mode.value === 'אישית') mode.value = 'בקבוצות'; // עבודת צוות לא מתאימה לעבודה אישית
+    if (e.target === output) copyBtn.dataset.copy = output.value; // עריכה ידנית נשמרת
+    else refresh();
+  });
+  refresh();
+
+  // ---- הרצף מא׳ עד ח׳ ----
+  const range = $('.range');
+  let skill = $('.tab[aria-pressed=true]', range).dataset.skill!;
+  let band = $('.stair[aria-pressed=true]', range).dataset.band!;
+  function showCard() {
+    $$('.tab', range).forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.skill === skill)));
+    $$('.skill-view', range).forEach((v) => (v.hidden = v.dataset.skill !== skill));
+    $$('.stair', range).forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.band === band)));
+    $$('.scaffold', range).forEach((c) => (c.hidden = c.dataset.band !== band));
+  }
+  range.addEventListener('click', (e) => {
+    const el = e.target as HTMLElement;
+    const tab = el.closest<HTMLElement>('.tab');
+    const stair = el.closest<HTMLElement>('.stair');
+    if (tab) skill = tab.dataset.skill!;
+    if (stair) band = stair.dataset.band!;
+    if (tab || stair) showCard();
+    if (el.closest('.print-btn')) window.print();
+    if (el.closest('.show-btn')) openBoard(el.closest<HTMLElement>('.scaffold')!);
   });
 
-  const board = document.getElementById('board') as HTMLDialogElement;
-  document.querySelectorAll('.show-btn').forEach((btn) =>
-    btn.addEventListener('click', () => {
-      const tool = btn.closest('.tool')!;
-      board.querySelector('h2')!.textContent = tool.querySelector('h4')!.textContent;
-      board.querySelector('ol')!.replaceChildren(
-        ...[...tool.querySelectorAll('.steps li')].map((li) => {
-          const el = document.createElement('li');
-          el.textContent = li.textContent;
-          return el;
-        }),
-      );
-      board.showModal();
-    }),
-  );
-  document.getElementById('board-close')!.addEventListener('click', () => board.close());
-  show(false);
+  // ---- הקרנה על הלוח ----
+  const board = $<HTMLDialogElement>('#board');
+  function openBoard(card: HTMLElement) {
+    $('h2', board).textContent = text($('.goal', card));
+    $('ol', board).replaceChildren(
+      ...$$('.steps li', card).map((li) => Object.assign(document.createElement('li'), { textContent: text(li) })),
+    );
+    board.showModal();
+  }
+  $('#board-close').addEventListener('click', () => board.close());
 </script>
 
 <style>
-  .picks { display: grid; gap: 0.75rem; }
-  @media (min-width: 640px) { .picks { grid-template-columns: 1fr 1fr; } }
-  .pick {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem;
-    height: 100%; padding: 1rem 1.1rem;
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    color: var(--text); text-decoration: none;
-  }
-  .pick:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .pick:hover .tag { background: var(--surface); }
-  .pick-quote { font-weight: 700; font-size: 1.15rem; line-height: 1.35; }
-  .pick-see { color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
-  .pick .tag { margin-top: auto; }
+  /* גוון חימר לאזור העיון, לצד הירוק של האתר */
+  .range { --clay: #9a4a14; --clay-soft: #f5e6da; }
+  .crumb { margin: 1rem 0 0.5rem; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 
-  .challenge { scroll-margin-top: 8rem; }
-  .challenge > h2 { font-size: 1.6rem; margin: 0.5rem 0; }
-  h2:focus { outline: none; }
-  .back a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; }
-  .highlight h3 { margin-top: 0; }
-  .highlight p { margin: 0.4rem 0; }
-  .part-h { font-size: 1.2rem; }
-  .tool { padding: 1.1rem 1.25rem 1.25rem; }
-  .tool h4 { margin: 0; font-size: 1.15rem; }
-  .steps { margin: 0.6rem 0 0.9rem; padding-inline-start: 1.5rem; }
-  .steps li { margin: 0.2rem 0; }
-  .steps li::marker { color: var(--accent); font-weight: 700; }
-  .say { display: flex; gap: 0.5rem; }
-  .say svg { flex: none; margin-top: 0.3rem; color: var(--accent); }
-  .show-btn { margin-top: 0.75rem; }
+  .maker { background: var(--accent); color: #fff; border-radius: 22px; padding: clamp(1.25rem, 4vw, 2.5rem); }
+  .maker h1 { font-size: clamp(1.7rem, 4.5vw, 2.5rem); margin: 0; }
+  .lead { font-size: 1.1rem; max-width: 38em; margin: 0.5rem 0 0; }
+  .maker h2 { display: flex; align-items: center; gap: 0.6rem; font-size: 1.25rem; margin: 2rem 0 0.75rem; }
+  .num { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: #fff; color: var(--accent); font-size: 1.1rem; }
+  .cluster { margin-bottom: 1.1rem; }
+  legend { padding: 0; font-weight: 700; margin-bottom: 0.45rem; }
+  .skill-grid { display: grid; gap: 0.75rem; }
+  @media (min-width: 760px) { .skill-grid { grid-template-columns: repeat(3, 1fr); } }
+  .skill {
+    position: relative; display: flex; flex-direction: column; gap: 0.2rem; cursor: pointer;
+    padding: 1rem 1.1rem; border-radius: 16px; border: 2px solid transparent; background: var(--text);
+  }
+  .skill:hover { border-color: rgba(255, 255, 255, 0.6); }
+  .skill:has(:checked) { background: #fff; color: var(--text); }
+  .skill:has(:disabled) { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.5); cursor: not-allowed; }
+  .skill input { position: absolute; inset-block-start: 1.15rem; inset-inline-end: 1.1rem; width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--accent); }
+  .skill-name { font-weight: 700; font-size: 1.15rem; padding-inline-end: 2rem; }
+  .skill-desc { font-size: 0.98rem; line-height: 1.5; }
+  .maker :focus-visible, .skill:has(:focus-visible) { outline: 3px solid #ffd9a8; outline-offset: 2px; }
+  .picked { margin: 0; }
+
+  .step2 { display: grid; gap: 1.5rem 2rem; margin-top: 2rem; }
+  @media (min-width: 900px) {
+    .step2 { grid-template-columns: 1fr 1fr; align-items: start; }
+    .result { position: sticky; top: 8.5rem; max-height: calc(100vh - 9.5rem); overflow: auto; }
+  }
+  .step2 h2 { display: flex; align-items: center; gap: 0.6rem; font-size: 1.35rem; margin: 0 0 1rem; }
+  .step2 .num { background: var(--accent); color: #fff; }
+  .step2 fieldset, .fields, .field { margin-bottom: 1.1rem; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  .fields label, .field { font-weight: 700; display: flex; flex-direction: column; gap: 0.3rem; }
+  .field { margin-bottom: 0.4rem; }
+  .hint { margin: 0 0 1.1rem; }
+  .step2 select, .step2 textarea {
+    width: 100%; font: inherit; font-weight: 400; color: var(--text); background: var(--surface);
+    border: 1px solid #8a9a8d; border-radius: 12px; padding: 0.6rem 0.8rem; min-height: 48px; resize: vertical;
+  }
+  ::placeholder { color: var(--muted); opacity: 1; }
+  .opt { font-weight: 400; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip { position: relative; cursor: pointer; }
+  .chip input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0.3rem 1rem; border: 1px solid #8a9a8d; border-radius: 999px; background: var(--surface); }
+  .chip :checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip:has(:focus-visible) span { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .result { background: var(--accent-soft); border-radius: 18px; padding: 1.25rem; }
+  .result p { margin: 0; }
+  .result textarea { margin-bottom: 0.75rem; font-size: 0.95rem; line-height: 1.55; }
+  .result h3 { margin: 1.1rem 0 0.3rem; }
+  .result ul { margin: 0; padding-inline-start: 1.3rem; }
+  .result .meta { margin-top: 0.75rem; }
+
+  .range, .how { margin-top: 3rem; }
+  .range > h2, .how > h2 { font-size: 1.6rem; margin-bottom: 0.2rem; }
+  .range .meta, .how .meta { margin: 0.2rem 0 1rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+  .tab { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.4rem 1.05rem; min-height: 46px; cursor: pointer; }
+  .tab:hover { border-color: var(--clay); }
+  .tab[aria-pressed='true'] { background: var(--clay); border-color: var(--clay); color: #fff; font-weight: 700; }
+  .skill-head { margin: 0; }
+  .skill-head strong { color: var(--clay); font-size: 1.4rem; margin-inline-end: 0.5rem; }
+  .stairs { display: grid; gap: 0.6rem; }
+  .stair {
+    display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; text-align: start; cursor: pointer;
+    font: inherit; font-size: 0.98rem; line-height: 1.45; color: var(--text); background: var(--clay-soft);
+    border: 0; border-radius: 14px; padding: 0.9rem 1rem;
+  }
+  .stair:hover { box-shadow: inset 0 0 0 2px var(--clay); }
+  .stair-grade { font-weight: 700; font-size: 1.3rem; color: var(--clay); }
+  .stair[aria-pressed='true'] { background: var(--clay); color: #fff; }
+  .stair[aria-pressed='true'] .stair-grade { color: #fff; }
+  @media (min-width: 760px) {
+    .stairs { grid-template-columns: repeat(5, 1fr); align-items: end; }
+    .stair { min-height: calc(9.5rem + var(--h) * 2.4rem); border-radius: 14px 14px 4px 4px; }
+  }
+
+  .scaffold { margin-top: 1.25rem; background: var(--surface); border: 2px solid var(--clay); border-radius: 18px; overflow: hidden; }
+  .scaffold header { background: var(--clay-soft); padding: 0.9rem 1.25rem; }
+  .scaffold h3, .scaffold header p { margin: 0; }
+  .scaffold h3 { font-size: 1.3rem; }
+  .cells { display: grid; }
+  .cells > div { padding: 1rem 1.25rem; border-top: 1px solid var(--border); }
+  @media (min-width: 640px) { .cells { grid-template-columns: 1fr 1fr; } }
+  .cells h4 { margin: 0 0 0.35rem; color: var(--clay); font-size: 1rem; }
+  .cells p { margin: 0; }
+  .cells ol, .cells ul { margin: 0; padding-inline-start: 1.3rem; }
+  .cells .frames { list-style: none; padding: 0; }
+  .scaffold footer { padding: 1rem 1.25rem; border-top: 1px solid var(--border); }
+  .ghost { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .ghost:hover { color: #fff; }
+
+  .flow { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.75rem; }
+  @media (min-width: 760px) { .flow { grid-template-columns: repeat(3, 1fr); } }
+  .flow li { background: var(--accent-soft); border-radius: 16px; padding: 1rem 1.1rem; }
+  .flow strong { display: block; font-size: 1.15rem; }
 
   #board {
-    width: 100vw; height: 100dvh; max-width: none; max-height: none;
-    margin: 0; border: 0; padding: clamp(1rem, 4vh, 3rem) clamp(1.25rem, 6vw, 6rem);
-    background: var(--bg); color: var(--text); overflow: auto;
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0;
+    padding: clamp(1rem, 4vh, 3rem) clamp(1.25rem, 6vw, 6rem); background: var(--bg); color: var(--text); overflow: auto;
   }
-  #board h2 { font-size: clamp(2rem, 8vmin, 5rem); margin: 0.5rem 0 clamp(1rem, 4vh, 2.5rem); }
+  #board h2 { font-size: clamp(1.7rem, 6.5vmin, 4.2rem); margin: 0.5rem 0 clamp(1rem, 4vh, 2.5rem); }
   #board ol { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: clamp(0.9rem, 3vh, 2rem); }
   /* הפריטים נוצרים בסקריפט, ולכן הסלקטור גלובלי */
-  #board ol :global(li) {
-    counter-increment: s; display: flex; align-items: center; gap: 0.6em;
-    font-size: clamp(1.4rem, 5.6vmin, 3.5rem); line-height: 1.25;
-  }
+  #board ol :global(li) { counter-increment: s; display: flex; align-items: center; gap: 0.6em; font-size: clamp(1.4rem, 5.2vmin, 3.3rem); line-height: 1.25; }
   #board ol :global(li)::before {
-    content: counter(s); flex: none; display: grid; place-items: center;
-    width: 1.7em; height: 1.7em; border-radius: 50%;
-    background: var(--accent); color: #fff; font-weight: 700;
+    content: counter(s); flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em;
+    border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700;
+  }
+
+  /* בהדפסה יוצאת רק הכרטיסייה שמוצגת */
+  @media print {
+    :global(.site-header), :global(.site-footer), .crumb, #maker, .how, .range > h2, .range > .meta, .tabs, .skill-head, .skill-view > .meta, .stairs, .scaffold footer { display: none !important; }
+    .range { margin: 0; }
+    .scaffold { font-size: 1.2rem; break-inside: avoid; }
   }
 </style>

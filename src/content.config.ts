@@ -116,31 +116,28 @@ const summaries = defineCollection({
   }),
 });
 
-// ״ההגה״ – קושי מוכר מהכיתה, המיומנות ממסמך דמות הבוגר והכלים שמתאימים לו. קובץ אחד לכל קושי.
-export const SKILLS = ['הכוונה עצמית', 'מודעות עצמית', 'התנהלות חברתית', 'חשיבה ביקורתית'] as const;
+// ״ההגה״ – מיומנויות של ניהול עצמי. קובץ אחד לכל מיומנות, ובו פיגום לכל אחת מחמש השכבות.
+export const CLUSTERS = ['ניהול עצמי', 'היכרות עצמית ועבודה עם אחרים'] as const;
 
 const hegeh = defineCollection({
   loader: glob({ pattern: '[^_]*.md', base: './src/content/hegeh' }),
   schema: z.object({
     order: z.number(),
-    quote: z.string(), // המשפט ששומעים בכיתה
-    see: z.string(), // מה המורה רואה
-    skill: z.enum(SKILLS),
-    part: z.string(), // המרכיב מתוך המיומנות
-    ability: z.string(), // יכולת הליבה, לפי מסמך דמות הבוגר
-    why: z.string(),
-    tools: z
+    cluster: z.enum(CLUSTERS),
+    name: z.string(),
+    desc: z.string(),
+    official: z.string(), // הקישור למסמך דמות הבוגר
+    embed: z.string(), // הנחיה לפרומפט: איך משלבים את המיומנות בתוך המשימה
+    levels: z
       .array(
         z.object({
-          name: z.string(),
+          goal: z.string(), // מטרה בשפת התלמיד
           steps: z.array(z.string()).min(2).max(5),
-          say: z.string(),
-          easier: z.string(),
-          harder: z.string(),
+          frames: z.array(z.string()).min(1),
+          check: z.array(z.string()).min(1),
         }),
       )
-      .min(1),
-    signs: z.array(z.string()).min(1),
+      .length(5), // א׳, ב׳–ג׳, ד׳–ה׳, ו׳–ז׳, ח׳
   }),
 });
 

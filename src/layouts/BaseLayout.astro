@@ -11,8 +11,9 @@ import { url } from '../lib/content';
 interface Props {
   title?: string;
   description?: string;
+  wide?: boolean; // עמוד רחב, למשל לדשבורד
 }
-const { title, description = `${site.tagline} · ${site.school}, ${site.city}` } = Astro.props;
+const { title, description = `${site.tagline} · ${site.school}, ${site.city}`, wide = false } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : site.name;
 
 const nav = [
@@ -66,7 +67,7 @@ const isActive = (href: string) =>
         </ul>
       </nav>
     </header>
-    <main id="main" class="container">
+    <main id="main" class:list={['container', { wide }]}>
       <slot />
     </main>
     <footer class="site-footer">
@@ -140,6 +141,7 @@ const isActive = (href: string) =>
   nav a:hover { background: var(--accent-soft); }
   nav a[aria-current='page'] { background: var(--accent); color: #fff; }
   main { padding-bottom: 3rem; min-height: 60vh; }
+  main.wide { max-width: 1100px; }
   .site-footer {
     background: var(--text);
     color: #f3efe4;
