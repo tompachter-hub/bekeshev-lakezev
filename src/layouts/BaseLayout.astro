@@ -106,14 +106,20 @@ const isActive = (href: string) =>
   }
   .site-name img { border-radius: 8px; }
   .site-sub { margin: 0.1rem 0 0; font-size: 0.85rem; color: var(--muted); }
+  /* כל התפריט בשורה אחת; במסך צר הוא נגלל הצידה במקום לרדת שורה */
   nav ul {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.2rem;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
     list-style: none;
     margin: 0;
     padding-block: 0.35rem 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
+  nav ul::-webkit-scrollbar { display: none; }
+  nav li { flex: none; }
   nav a {
     display: inline-flex;
     align-items: center;
@@ -127,11 +133,9 @@ const isActive = (href: string) =>
     font-size: 0.95rem;
   }
   @media (min-width: 900px) {
-    nav a { padding: 0.4rem 0.8rem; min-height: 44px; font-size: 1rem; }
-  }
-  /* בטלפון התפריט תופס כמה שורות, ולכן הכותרת לא נדבקת לראש המסך */
-  @media (max-width: 699px) {
-    .site-header { position: static; }
+    nav a { padding: 0.4rem 0.7rem; min-height: 44px; font-size: 1rem; }
+    /* במסך רחב התפריט מקבל יותר רוחב מהתוכן, כדי שכל הפריטים ייכנסו בשורה אחת */
+    nav ul { max-width: 1100px; margin-inline: auto; justify-content: safe center; }
   }
   nav a:hover { background: var(--accent-soft); }
   nav a[aria-current='page'] { background: var(--accent); color: #fff; }
