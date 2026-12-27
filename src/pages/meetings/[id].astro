@@ -68,6 +68,62 @@ const hasTaskDetails = meeting.body?.includes('id="mashima"') ?? false;
   )}
 </BaseLayout>
 
+<script>
+  // כפתור העתקה לכל פרומפט בדף (details.prompt), גלוי גם כשהפרומפט סגור
+  const promptText = (quote: Element) =>
+    [...quote.children]
+      .map((el) => {
+        if (el.tagName === 'UL' || el.tagName === 'OL') {
+          return [...el.children]
+            .map((li, i) => `${el.tagName === 'OL' ? `${i + 1}.` : '-'} ${li.textContent?.trim()}`)
+            .join('\n');
+        }
+        return el.textContent?.trim() ?? '';
+      })
+      .filter(Boolean)
+      .join('\n\n');
+
+  document.querySelectorAll('.meeting-body details.prompt').forEach((details) => {
+    const quote = details.querySelector('blockquote');
+    if (!quote) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'prompt-copy';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.textContent = '📋 העתקת הפרומפט';
+    const status = document.createElement('span');
+    status.className = 'meta';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    wrap.append(btn, status);
+    details.after(wrap);
+
+    btn.addEventListener('click', async () => {
+      const text = promptText(quote);
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      }
+      status.textContent = ok
+        ? 'הועתק! אפשר להדביק בצ׳אט ולמלא את מה שבסוגריים'
+        : 'ההעתקה לא הצליחה, אפשר לפתוח את הפרומפט ולסמן אותו ידנית';
+      setTimeout(() => (status.textContent = ''), 5000);
+    });
+  });
+</script>
+
 <style>
   .wa-text { white-space: pre-line; margin: 0.4rem 0; }
   .task-box { border-inline-start-width: 8px; padding: 1.2rem 1.3rem; }
@@ -91,5 +147,6 @@ const hasTaskDetails = meeting.body?.includes('id="mashima"') ?? false;
     font-weight: 700;
   }
   .meeting-body :global(details.prompt blockquote) { background: var(--surface); }
+  .meeting-body :global(.prompt-copy) { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.8rem; }
   figure { margin: 1rem 0; }
 </style>
